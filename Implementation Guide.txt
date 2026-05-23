@@ -1,0 +1,70 @@
+BEFORE YOU START — make sure these are open:
+
+Ubuntu VM running
+Kali VM running
+Browser open on Windows
+
+
+STEP 1 — Start Keycloak (Ubuntu terminal)
+bashcd ~/keycloak-24.0.4
+./bin/kc.sh start-dev &
+Wait 30 seconds.
+
+STEP 2 — Open Keycloak in browser
+http://localhost:8080
+Login: admin / admin123
+
+STEP 3 — Show users and roles
+
+Click Users → show hr_user, finance_user, admin_user
+Click hr_user → click Role mapping tab → show HR role assigned
+Click Realm Roles → show HR, Finance, Admin roles
+
+
+STEP 4 — Make sure hr_user is ENABLED
+
+Click Users → hr_user → confirm Enabled = ON
+
+
+STEP 5 — Open Wazuh dashboard
+https://192.168.1.40
+Login: admin / DF2mGH4McPQgKS03I2THOZhny??iaj3C
+
+Take note of current alert count
+
+
+STEP 6 — Open Ubuntu terminal, watch the log
+bashsudo tail -f /var/log/keycloak-autoblock.log
+Keep this terminal visible.
+
+STEP 7 — Go to Kali, run the attack
+bashhydra -l hr_user -P /usr/share/wordlists/rockyou.txt ssh://192.168.1.40 -t 4 -V
+Let it run. Do not stop it.
+
+STEP 8 — While Hydra runs, switch to Wazuh browser tab
+
+Refresh the page
+Watch authentication failures count go up
+
+
+STEP 9 — Watch Ubuntu terminal
+
+Wait until you see:
+
+hr_user has been disabled in Keycloak
+
+STEP 10 — Go to Keycloak
+
+Click Users → hr_user
+Show Enabled = OFF (automatically disabled)
+
+
+STEP 11 — Prove attacker is locked out (Kali browser)
+http://192.168.1.40:8080/realms/master/account
+Try login: hr_user / hr123
+→ You will see Account is disabled
+
+STEP 12 — Show the proof log (Ubuntu terminal)
+bashcat /var/log/keycloak-autoblock.log
+
+That's the complete demo. Steps 7 → 9 → 10 → 11 are the most important — that's where everything connects live.
